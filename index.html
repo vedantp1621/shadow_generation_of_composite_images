@@ -19,7 +19,8 @@
         <a href="documents/proposal.pdf">Proposal <span class="file-type">PDF</span></a>
         <a href="documents/midterm-report.pdf">Midterm report <span class="file-type">PDF</span></a>
         <a href="documents/presentation.pptx">Presentation <span class="file-type">PPTX</span></a>
-        <a href="#materials">Source code</a>
+        <a href="code/project-source.zip">Source code <span class="file-type">ZIP</span></a>
+        <a href="#notebook">Colab notebook</a>
       </div>
     </div>
   </header>
@@ -32,6 +33,7 @@
       <a href="#results">Results</a>
       <a href="#discussion">Discussion</a>
       <a href="#presentation">Presentation</a>
+      <a href="#notebook">Notebook</a>
       <a href="#materials">Materials</a>
       <a href="#references">References</a>
     </div>
@@ -86,7 +88,7 @@
         <div><dt>Mask IoU</dt><dd>Predicted and target masks thresholded at 0.5</dd></div>
         <div><dt>Final comparison</dt><dd>Mean mask IoU and mean RGB SSIM across the 20 test images; each test image contributes equally to mean IoU</dd></div>
       </dl>
-      <p>Simple averaging takes the pixelwise mean of the five RGB predictions and, separately, their soft masks. Guided blending uses those averages where raw mask variance is below the threshold and the global mask medoid elsewhere. Thirteen thresholds were tried on the five validation images; <span class="math-inline">V(x) ≥ 0.15</span> was selected and locked before scoring the 20 test images. The earlier midterm image used an untuned threshold of 0.02. The presentation cites a project notebook and saved run reports, but those files were not supplied with the site materials; see <a href="#materials">Materials</a>.</p>
+      <p>Simple averaging takes the pixelwise mean of the five RGB predictions and, separately, their soft masks. Guided blending uses those averages where raw mask variance is below the threshold and the global mask medoid elsewhere. Thirteen thresholds were tried on the five validation images; <span class="math-inline">V(x) ≥ 0.15</span> was selected and locked before scoring the 20 test images. The earlier midterm image used an untuned threshold of 0.02. The supplied <a href="#notebook">Colab notebook</a> includes the source code and environment setup needed to reproduce the workflow with the official model assets.</p>
     </section>
 
     <section id="results" class="section results-section">
@@ -135,7 +137,7 @@
       <h2>Discussion and limitations</h2>
       <p>The selected threshold raised validation mean IoU above averaging, but the advantage did not carry over to the 20-image test subset. The held-out examples show both outcomes: guidance improved one shadow mask but reduced overlap on another. The global medoid may preserve a candidate’s mistakes, and low disagreement cannot reveal an error shared by all five predictions.</p>
       <p>The earlier pilot illustrates that limitation. Its variance threshold flagged 547 pixels and contained 103 of averaging’s 217 binary mask errors, leaving more than half of the errors outside the flagged region. Its small target shadow occupied only 382 of 65,536 pixels, so whole-image appearance metrics could be dominated by background pixels. Switching between the average and medoid may also introduce boundaries or changes outside the shadow.</p>
-      <p>Setting up inference required resolving legacy dependencies, checkpoint loading, and memory limits. The final evaluation covers a held-out subset of 20 images; the supplied slides do not establish dataset-wide or statistically significant improvement, calibrated uncertainty, or better perceived realism. The project notebook, run reports, and detailed environment instructions cited in the slides have not been supplied for download.</p>
+      <p>Setting up inference required resolving legacy dependencies, checkpoint loading, and memory limits. The final evaluation covers a held-out subset of 20 images; the supplied slides do not establish dataset-wide or statistically significant improvement, calibrated uncertainty, or better perceived realism. The notebook and source are available below, while the official checkpoint, dataset archive, and separate saved run reports are not bundled with the site.</p>
     </section>
 
     <section id="conclusion" class="section">
@@ -157,6 +159,18 @@
       </div>
     </section>
 
+    <section id="notebook" class="section">
+      <h2>Colab notebook</h2>
+      <p>The supplied notebook contains the project source bundle, Colab environment setup, cached evaluation workflow, and saved outputs. It requires the official SGDiffusion checkpoint and DESOBAv2 archive to run in Colab with an NVIDIA GPU.</p>
+      <div class="notebook-links">
+        <a href="code/SGDiffusion_Colab.ipynb" download>Download notebook (.ipynb)</a>
+        <a href="code/SGDiffusion_Colab.html">View notebook in a full page</a>
+        <a href="https://colab.research.google.com/github/vedantp1621/shadow_generation_of_composite_images/blob/main/code/SGDiffusion_Colab.ipynb">Open in Google Colab</a>
+      </div>
+      <iframe class="notebook-frame" src="code/SGDiffusion_Colab.html" title="Static preview of the SGDiffusion Colab notebook" loading="lazy"></iframe>
+      <p class="note">The preview is a static rendering of the supplied notebook. The final test results summarized above come from the presentation slides.</p>
+    </section>
+
     <section id="materials" class="section">
       <h2>Project materials and downloads</h2>
       <ul class="material-list">
@@ -164,9 +178,10 @@
         <li><span><strong>Midterm report</strong><small>Method, measured case study, and results figure</small></span><a href="documents/midterm-report.pdf" download>Download PDF</a></li>
         <li><span><strong>Final presentation slides</strong><small>Validation, held-out results, and qualitative comparisons</small></span><a href="documents/presentation.pptx" download>Download PPTX</a></li>
         <li><span><strong>Presentation recording</strong><small>Recorded project presentation, MP4</small></span><a href="assets/videos/presentation.mp4" download>Download video</a></li>
-        <li><span><strong>Project source and executable notebook</strong><small>TODO: implementation code and environment instructions have not been supplied</small></span><span class="pending">Pending</span></li>
+        <li><span><strong>Project source code</strong><small>Source bundle extracted and hash-verified from the Colab notebook</small></span><a href="code/project-source.zip" download>Download ZIP</a></li>
+        <li><span><strong>Executable Colab notebook</strong><small>Code, setup instructions, and saved outputs</small></span><a href="code/SGDiffusion_Colab.ipynb" download>Download notebook</a></li>
       </ul>
-      <p class="note">The experimental settings in <a href="#implementation">Implementation</a> summarize the supplied report and slides. The <a href="https://github.com/bcmi/Object-Shadow-Generation-Dataset-DESOBAv2">official SGDiffusion repository</a> is the upstream baseline, not this project’s combination code.</p>
+      <p class="note">The notebook needs the upstream checkpoint and dataset, which are not bundled here. The <a href="https://github.com/bcmi/Object-Shadow-Generation-Dataset-DESOBAv2">official SGDiffusion repository</a> provides the baseline model and DESOBAv2 materials.</p>
     </section>
 
     <section id="references" class="section references-section">

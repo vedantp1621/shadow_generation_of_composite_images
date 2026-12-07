@@ -22,7 +22,7 @@ a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); ou
 
 .site-header { border-top: 6px solid var(--accent); border-bottom: 1px solid var(--line); }
 .header-inner { max-width: 940px; margin: auto; padding: 3.5rem 1.5rem 3rem; text-align: center; }
-.eyebrow, .term, .section-label, .section-nav, .quick-links, .file-type, .setup-grid, .table-wrap, .table-note, .finding-grid, .material-list, .site-footer, code, .pending {
+.eyebrow, .term, .section-label, .section-nav, .quick-links, .file-type, .setup-grid, .table-wrap, .table-note, .finding-grid, .material-list, .notebook-links, .site-footer, code, .pending {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 .eyebrow { margin: 0 0 1.1rem; color: var(--accent-dark); font-size: .84rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
@@ -88,6 +88,8 @@ figcaption { margin-top: .55rem; color: var(--muted); font-size: .85rem; line-he
 
 .video-slot { position: relative; width: 100%; aspect-ratio: 1280 / 828; margin-top: 1.25rem; border: 1px solid var(--line); background: #f2f3f4; }
 .video-slot video { display: block; width: 100%; height: 100%; border: 0; }
+.notebook-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1rem 0; font-size: .87rem; font-weight: 600; }
+.notebook-frame { display: block; width: 100%; height: min(72vh, 720px); min-height: 480px; margin: 1rem 0; border: 1px solid var(--line); background: #fff; }
 
 .material-list { list-style: none; padding: 0; margin: 1rem 0 1.2rem; border-top: 1px solid var(--line); }
 .material-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }

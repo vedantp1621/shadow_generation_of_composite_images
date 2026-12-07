@@ -14,9 +14,13 @@ Push these files to the `main` branch. In the GitHub repository, open **Settings
 
 The page embeds `assets/videos/presentation.mp4` with the browser's native video player. The original screen recording is kept outside the repository because it exceeds GitHub's per-file size limit. To replace the video, replace the MP4 or edit the `<video>` element in `index.html`.
 
+## Colab notebook
+
+`code/SGDiffusion_Colab.ipynb` is the supplied notebook. The site embeds a static rendering at `code/SGDiffusion_Colab.html` and offers the original notebook for download or opening in Colab. `code/project-source.zip` is the notebook's embedded source bundle; all 12 files were checked against the hashes stored in the notebook. Running the notebook requires the official SGDiffusion checkpoint and DESOBAv2 archive, as described in its first cells.
+
 ## Materials still needed
 
-- The project’s own source code, executable notebook, dependencies, and reproduction instructions. Add these under `code/` when available, then replace the pending Materials item with real download links. The official SGDiffusion repository is cited as the upstream baseline only.
+- The official checkpoint and dataset archive required to rerun the notebook are not included in this repository; obtain them from the upstream SGDiffusion project.
 - Any completed GPSDiffusion literature review or fuller evaluation report, if these exist. The final presentation supplies mean results for 20 held-out test images; update the site only from verified project materials.
 
 The proposal and midterm PDFs and final presentation PPTX are in `documents/`. Figures extracted from the midterm report and presentation are in `assets/figures/`.
