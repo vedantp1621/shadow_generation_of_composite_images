@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CS 566 Computer Vision project on uncertainty-guided shadow generation for composite images at the University of Wisconsin–Madison.">
+  <title>Shadow Generation for Composite Images · CS 566</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <p class="eyebrow">University of Wisconsin–Madison <span aria-hidden="true">·</span> CS 566 Computer Vision</p>
+      <h1>Shadow Generation for<br>Composite Images</h1>
+      <p class="authors">Jayanth Balu <span aria-hidden="true">·</span> Vedant Patel</p>
+      <p class="term">Fall 2026</p>
+      <div class="quick-links" aria-label="Project materials">
+        <a href="documents/proposal.pdf">Proposal <span class="file-type">PDF</span></a>
+        <a href="documents/midterm-report.pdf">Midterm report <span class="file-type">PDF</span></a>
+        <a href="#presentation">Presentation</a>
+        <a href="#materials">Source code</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="section-nav" aria-label="On this page">
+    <div class="nav-inner">
+      <a href="#abstract">Abstract</a>
+      <a href="#approach">Approach</a>
+      <a href="#implementation">Implementation</a>
+      <a href="#results">Results</a>
+      <a href="#discussion">Discussion</a>
+      <a href="#presentation">Presentation</a>
+      <a href="#materials">Materials</a>
+      <a href="#references">References</a>
+    </div>
+  </nav>
+
+  <main id="main" class="content">
+    <section id="abstract" class="section intro-section">
+      <p class="section-label">Project overview</p>
+      <h2>Abstract</h2>
+      <p class="lead">We study whether disagreement among repeated diffusion-model predictions can help produce more reliable shadows for objects pasted into existing images.</p>
+      <p>Our prototype uses pretrained SGDiffusion to generate five candidates for the same composite image. We compute pixelwise variance among their soft shadow masks, then combine low-variance regions by averaging and high-variance regions using a selected candidate. In the one held-out DESOBAv2 image reported at midterm, simple averaging achieved the highest shadow-mask IoU (0.466), while our guided combination produced slightly better whole-image RGB MSE and SSIM. This is a single-image case study, so it does not establish an overall improvement.</p>
+    </section>
+
+    <section id="motivation" class="section">
+      <h2>Motivation and problem</h2>
+      <p>An object inserted into a photograph can look out of place when its shadow is missing, incorrectly shaped, or inconsistent with the scene’s lighting. Shadow generation is therefore part of making a composite image visually coherent. Diffusion models can generate different shadows from the same input under different random seeds. We ask whether that variation identifies areas where a prediction is less dependable, and whether it can guide a better combination than either one sample or a simple average.</p>
+    </section>
+
+    <section id="background" class="section">
+      <h2>Background and related work</h2>
+      <p>We build on <a href="#ref-sgdiffusion">SGDiffusion</a>, a diffusion-based shadow-generation method that adapts ControlNet and uses intensity modulation for shadow appearance. Its authors released the <a href="#ref-dataset">DESOBAv2 dataset, code, and pretrained model</a>. Our experiment uses that pretrained model as the baseline; we did not train or change its architecture. The proposal also identified the authors’ later GPSDiffusion work for review, but the supplied reports do not contain an analysis of it.</p>
+      <p>Sampling uses <a href="#ref-ddim">DDIM</a>. We evaluate shadow overlap with intersection over union (IoU) and image similarity with mean squared error (MSE) and <a href="#ref-ssim">structural similarity (SSIM)</a>. The single-image results below are from raw model outputs, without the authors’ optional learned post-processing, so they are not directly comparable with the full SGDiffusion paper protocol.</p>
+    </section>
+
+    <section id="approach" class="section">
+      <h2>Proposed approach</h2>
+      <p>The hypothesis is that agreement across repeated samples may mark stable shadow regions, while disagreement may identify regions that deserve a different choice. The implemented method makes this test concrete:</p>
+      <ol class="pipeline">
+        <li><strong>Sample</strong><span>Run SGDiffusion five times on one input using fixed seeds.</span></li>
+        <li><strong>Measure</strong><span>Compute the mean and population variance of the five soft shadow masks.</span></li>
+        <li><strong>Select</strong><span>Choose the global mask medoid: the candidate closest, in summed mean absolute mask distance, to the other four.</span></li>
+        <li><strong>Combine</strong><span>Average predictions where variance is below 0.02; use the medoid’s RGB and mask values elsewhere.</span></li>
+      </ol>
+      <div class="equation-block" role="group" aria-label="Uncertainty and combination equations">
+        <p><span class="equation">μ(x) = (1/5) ∑<sub>i=1</sub><sup>5</sup> M<sub>i</sub>(x)</span></p>
+        <p><span class="equation">V(x) = (1/5) ∑<sub>i=1</sub><sup>5</sup> (M<sub>i</sub>(x) − μ(x))<sup>2</sup></span></p>
+        <p><span class="equation">U(x) = clip(V(x) / 0.25, 0, 1)</span></p>
+      </div>
+      <p class="note">The displayed uncertainty map is scaled variance, not a calibrated probability of error. Seed 22 was the medoid in the reported run. Ground truth was used for evaluation only.</p>
+    </section>
+
+    <section id="implementation" class="section">
+      <h2>Implementation and evaluation setup</h2>
+      <p>The prototype ran pretrained SGDiffusion inference on a Google Colab Tesla T4 after development moved from an Apple M1 Mac to obtain CUDA support. Five predictions for official DESOBAv2 test image <code>5336_2.jpg</code> were generated sequentially, with batch size 1 and seeds 11, 22, 33, 44, and 55. The single-prediction baseline uses seed 11, selected before examining ground truth. Both multi-prediction methods use the same five candidates.</p>
+      <dl class="setup-grid">
+        <div><dt>Sampler</dt><dd>50 DDIM steps, eta = 0, guidance = 9, <code>use_x_T=True</code>, empty prompt</dd></div>
+        <div><dt>Image sizes</dt><dd>512 × 512 conditioning; predictions and masks resized to 256 × 256 for analysis</dd></div>
+        <div><dt>Mask IoU</dt><dd>Predicted and target masks thresholded at 0.5</dd></div>
+        <div><dt>Image metrics</dt><dd>RGB MSE and SSIM on [0, 1] values; soft-mask MSE and SSIM against the normalized target</dd></div>
+      </dl>
+      <p>Simple averaging takes the pixelwise mean of the five RGB predictions and, separately, their soft masks. The guided result uses the same averages in low-variance pixels and switches to the global medoid when <span class="math-inline">V(x) ≥ 0.02</span>. The report says that threshold was not tuned on this image. A complete reproducible environment and project notebook were not among the supplied files; see <a href="#materials">Materials</a>.</p>
+    </section>
+
+    <section id="results" class="section results-section">
+      <p class="section-label">One held-out DESOBAv2 image · midterm case study</p>
+      <h2>Experimental results</h2>
+      <p>All values below come from the single reported run on <code>5336_2.jpg</code>. Higher is better for IoU and SSIM; lower is better for MSE.</p>
+      <div class="table-wrap" role="region" aria-label="Quantitative results table" tabindex="0">
+        <table>
+          <caption>Comparison of one sample, five-sample averaging, and uncertainty-guided combination</caption>
+          <thead><tr><th scope="col">Method</th><th scope="col">Mask IoU ↑</th><th scope="col">RGB MSE ↓</th><th scope="col">RGB SSIM ↑</th><th scope="col">Mask MSE ↓</th><th scope="col">Mask SSIM ↑</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Single, seed 11</th><td>0.255556</td><td>0.00455089</td><td>0.783021</td><td>0.00538884</td><td>0.983128</td></tr>
+            <tr class="best-overlap"><th scope="row">Average of five</th><td><strong>0.465517</strong></td><td>0.00368745</td><td>0.803533</td><td><strong>0.00262614</strong></td><td>0.982947</td></tr>
+            <tr><th scope="row">Uncertainty-guided</th><td>0.427160</td><td><strong>0.00366217</strong></td><td><strong>0.804854</strong></td><td>0.00293713</td><td><strong>0.987716</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Bold indicates the best value in each metric. Source: supplied midterm report, Table 1.</p>
+
+      <figure class="comparison-figure">
+        <a href="assets/figures/midterm-comparison.png"><img src="assets/figures/midterm-comparison.png" alt="Comparison from the midterm report: input composite, ground truth, single seed 11, average of five, uncertainty-guided output, variance heatmap, and corresponding masks." width="2048" height="1092" loading="lazy"></a>
+        <figcaption>Qualitative comparison from the same run. The figure crops the input, ground truth, sampled and combined outputs, variance map, and shadow masks to make the small shadow visible. Select the image to view it at full size.</figcaption>
+      </figure>
+
+      <div class="finding-grid">
+        <div><h3>Shadow overlap</h3><p>Averaging achieved the highest IoU, 0.465517, compared with 0.427160 for the guided method and 0.255556 for seed 11. The five individual seeds ranged from 0.247 to 0.427 IoU.</p></div>
+        <div><h3>Appearance</h3><p>The guided result had slightly lower RGB MSE than averaging (0.00366217 versus 0.00368745) and slightly higher RGB SSIM (0.804854 versus 0.803533). These whole-image scores include a large background area.</p></div>
+        <div><h3>Runtime</h3><p>Five predictions took 285.09 seconds total on the T4, or 57.02 seconds per prediction. Variance computation took about 1.74 ms and combination about 11.22 ms in this run.</p></div>
+      </div>
+    </section>
+
+    <section id="discussion" class="section">
+      <h2>Discussion and limitations</h2>
+      <p>The target shadow occupies only 382 of 65,536 pixels (0.58%). Averaging reached precision/recall of 0.887/0.495; guided combination reached 0.883/0.453. Both missed much of the target shadow. In the report’s crop, averaging looks fainter and blurrier, while the guided result looks darker and more compact. Those are visual impressions, not measured perceptual-quality findings.</p>
+      <p>The variance threshold flagged 547 pixels (0.83% of the image) and contained 103 of averaging’s 217 binary mask errors (47.5%). Disagreement identified some errors but missed more than half. The guided binary mask also matched the seed-22 medoid in this case. This illustrates a limitation of using a global medoid: selecting one candidate can preserve its mistakes. Switching between average and medoid may introduce boundaries, and raw model outputs may change areas outside the shadow.</p>
+      <p>Setting up inference required resolving legacy dependencies, checkpoint loading, and memory limits. Since the supplied evaluation covers one image and one run, we cannot infer dataset-wide gains, statistical significance, calibrated uncertainty, or improved perceived realism. The proposal’s validation-set tuning and broader held-out evaluation are not documented in the supplied materials.</p>
+    </section>
+
+    <section id="conclusion" class="section">
+      <h2>Conclusion and future work</h2>
+      <p>The prototype shows that repeated SGDiffusion sampling, variance mapping, and region-based combination can be run and evaluated together. On the reported image, averaging gave the best shadow overlap; the uncertainty-guided method gave a small advantage in whole-image RGB scores. These mixed findings do not support a claim that the guided approach improves shadow generation overall.</p>
+      <p>Next steps identified in the midterm report are to test additional predetermined images, choose any threshold or rule on a separate validation set, then evaluate a larger held-out subset with per-image and aggregate results. Further analysis should examine seed variation, shadow accuracy, background preservation, runtime, and cases where low disagreement still hides errors.</p>
+    </section>
+
+    <section id="presentation" class="section">
+      <h2>Presentation video</h2>
+      <p>This space is reserved for the project presentation recording. Add the video URL in <code>script.js</code> to embed a YouTube, Vimeo, or local MP4/WebM video here.</p>
+      <div id="presentation-video" class="video-slot" aria-label="Presentation video embed area">
+        <div class="video-placeholder"><span class="play-symbol" aria-hidden="true">▶</span><strong>Presentation video</strong><span>Video URL pending</span></div>
+      </div>
+    </section>
+
+    <section id="materials" class="section">
+      <h2>Project materials and downloads</h2>
+      <ul class="material-list">
+        <li><span><strong>Project proposal</strong><small>Original three-page proposal</small></span><a href="documents/proposal.pdf" download>Download PDF</a></li>
+        <li><span><strong>Midterm report</strong><small>Method, measured case study, and results figure</small></span><a href="documents/midterm-report.pdf" download>Download PDF</a></li>
+        <li><span><strong>Final presentation slides</strong><small>TODO: presentation file or link has not been supplied</small></span><span class="pending">Pending</span></li>
+        <li><span><strong>Project source and executable notebook</strong><small>TODO: implementation code and environment instructions have not been supplied</small></span><span class="pending">Pending</span></li>
+      </ul>
+      <p class="note">For now, the experimental settings in <a href="#implementation">Implementation</a> document what can be reproduced from the midterm report. The <a href="https://github.com/bcmi/Object-Shadow-Generation-Dataset-DESOBAv2">official SGDiffusion repository</a> is the upstream baseline, not this project’s combination code.</p>
+    </section>
+
+    <section id="references" class="section references-section">
+      <h2>References</h2>
+      <ol>
+        <li id="ref-sgdiffusion">Q. Liu et al., “Shadow Generation for Composite Image Using Diffusion Model,” <em>CVPR</em>, 2024. <a href="https://openaccess.thecvf.com/content/CVPR2024/html/Liu_Shadow_Generation_for_Composite_Image_Using_Diffusion_Model_CVPR_2024_paper.html">Paper</a>.</li>
+        <li id="ref-dataset">BCMI, “Object Shadow Generation Dataset DESOBAv2,” official SGDiffusion code, pretrained models, and dataset. <a href="https://github.com/bcmi/Object-Shadow-Generation-Dataset-DESOBAv2">Repository</a>.</li>
+        <li id="ref-ddim">J. Song, C. Meng, and S. Ermon, “Denoising Diffusion Implicit Models,” <em>ICLR</em>, 2021. <a href="https://arxiv.org/abs/2010.02502">Paper</a>.</li>
+        <li id="ref-ssim">Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, “Image Quality Assessment: From Error Visibility to Structural Similarity,” <em>IEEE Transactions on Image Processing</em>, 13(4), pp. 600–612, 2004. <a href="https://live.ece.utexas.edu/publications/2004/zwang_ssim_ieeeip2004.pdf">Paper</a>.</li>
+      </ol>
+    </section>
+  </main>
+  <footer class="site-footer"><p>Jayanth Balu and Vedant Patel · CS 566 Computer Vision · University of Wisconsin–Madison · Fall 2026</p></footer>
+</body>
+</html>
